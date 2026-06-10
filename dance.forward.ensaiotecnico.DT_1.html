@@ -1,0 +1,522 @@
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Dance Forward · Horário Dia 25</title>
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+body {
+  font-family: 'Arial', sans-serif;
+  background: #2d4560;
+  color: #e8eef5;
+  min-height: 100vh;
+  padding: 32px 24px;
+}
+
+header { margin-bottom: 28px; }
+.eyebrow { font-size: 11px; letter-spacing: 3px; text-transform: uppercase; color: #C9A84C; margin-bottom: 8px; }
+h1 { font-size: 28px; font-weight: 700; color: #fff; letter-spacing: -0.5px; margin-bottom: 4px; }
+.subtitle { font-size: 13px; color: #6a8aaa; }
+
+/* STATS */
+.stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px,1fr)); gap: 12px; margin-bottom: 28px; }
+.stat-card { background: #1A2E4A; border: 1px solid #2d5282; border-radius: 6px; padding: 14px 16px; }
+.stat-num { font-size: 26px; font-weight: 700; color: #C9A84C; line-height: 1; margin-bottom: 4px; }
+.stat-label { font-size: 10px; color: #6a8aaa; text-transform: uppercase; letter-spacing: 1px; }
+
+/* CONTROLOS */
+.controlos { display: flex; flex-wrap: wrap; gap: 16px; margin-bottom: 24px; align-items: flex-start; }
+
+.ctrl-group { display: flex; flex-direction: column; gap: 6px; }
+.ctrl-label { font-size: 10px; color: #6a8aaa; text-transform: uppercase; letter-spacing: 1.5px; }
+
+.btn-group { display: flex; flex-wrap: wrap; gap: 6px; }
+.btn { padding: 5px 12px; border-radius: 4px; border: 1px solid #2d5282; background: transparent; color: #8ab0d0; font-size: 11px; font-weight: 700; cursor: pointer; transition: all 0.15s; letter-spacing: 0.3px; }
+.btn:hover { background: #1e3a5a; }
+.btn.active { background: #C9A84C; border-color: #C9A84C; color: #0f1923; }
+
+/* Search bailarino */
+.search-wrap { position: relative; }
+.search-input {
+  background: #1A2E4A;
+  border: 1px solid #2d5282;
+  border-radius: 4px;
+  color: #e8eef5;
+  font-size: 12px;
+  padding: 6px 32px 6px 10px;
+  width: 220px;
+  outline: none;
+  transition: border-color 0.15s;
+}
+.search-input:focus { border-color: #C9A84C; }
+.search-input::placeholder { color: #3a5a7a; }
+.search-clear {
+  position: absolute; right: 8px; top: 50%; transform: translateY(-50%);
+  background: none; border: none; color: #6a8aaa; cursor: pointer; font-size: 14px;
+  display: none;
+}
+
+/* Dropdown bailarino */
+.dropdown-wrap { position: relative; }
+.bailarino-select {
+  background: #1A2E4A;
+  border: 1px solid #2d5282;
+  border-radius: 4px;
+  color: #e8eef5;
+  font-size: 12px;
+  padding: 6px 10px;
+  width: 220px;
+  outline: none;
+  cursor: pointer;
+  appearance: none;
+  -webkit-appearance: none;
+  transition: border-color 0.15s;
+}
+.bailarino-select:focus { border-color: #C9A84C; }
+.select-arrow { position: absolute; right: 10px; top: 50%; transform: translateY(-50%); color: #6a8aaa; pointer-events: none; font-size: 10px; }
+
+/* LEGENDA */
+.legenda { display: flex; flex-wrap: wrap; gap: 7px; margin-bottom: 20px; }
+.leg-item { display: flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 4px; font-size: 11px; font-weight: 700; }
+.leg-dot { width: 9px; height: 9px; border-radius: 50%; flex-shrink: 0; }
+
+/* GANTT */
+.gantt-wrapper { overflow-x: auto; border-radius: 8px; border: 1px solid #1e3045; }
+.gantt { min-width: 860px; width: 100%; }
+
+.time-header { display: grid; grid-template-columns: 220px 1fr; background: #1A2E4A; border-bottom: 2px solid #C9A84C; position: sticky; top: 0; z-index: 10; }
+.time-header .label-col { padding: 10px 14px; font-size: 10px; font-weight: 700; letter-spacing: 2px; text-transform: uppercase; color: #C9A84C; border-right: 1px solid #2d5282; }
+.time-axis { position: relative; height: 36px; }
+.time-tick { position: absolute; top: 0; height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+.time-tick span { font-size: 10px; font-weight: 700; color: #8ab0d0; white-space: nowrap; }
+.time-tick-line { position: absolute; top: 0; bottom: 0; width: 1px; background: #2d5282; }
+
+.bail-row { display: grid; grid-template-columns: 220px 1fr; border-bottom: 1px solid #1a2a3a; transition: background 0.12s; }
+.bail-row:hover { background: #162236 !important; }
+.bail-row:nth-child(even) { background: #111c28; }
+.bail-row.highlighted { background: #1a2e1a !important; outline: 1px solid #C9A84C; }
+.bail-row.dimmed { display: none; }
+
+.bail-name { padding: 0 14px; font-size: 12px; font-weight: 600; color: #c8ddf0; border-right: 1px solid #2d5282; display: flex; align-items: center; justify-content: space-between; min-height: 34px; gap: 8px; }
+.bail-name-text { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.bail-tags { display: flex; gap: 3px; flex-shrink: 0; }
+.bail-tag { width: 8px; height: 8px; border-radius: 50%; }
+
+.bail-timeline { position: relative; height: 34px; }
+
+.almoco-bg { position: absolute; top: 0; bottom: 0; background: rgba(201,168,76,0.07); border-left: 1px dashed rgba(201,168,76,0.25); border-right: 1px dashed rgba(201,168,76,0.25); pointer-events: none; z-index: 0; }
+
+.grid-line { position: absolute; top: 0; bottom: 0; width: 1px; background: #1a2a3a; pointer-events: none; z-index: 0; }
+
+.bloco {
+  position: absolute; top: 4px; bottom: 4px;
+  border-radius: 3px; display: flex; align-items: center; padding: 0 7px;
+  font-size: 10px; font-weight: 700; overflow: hidden; white-space: nowrap;
+  cursor: pointer; transition: filter 0.12s, transform 0.12s; z-index: 1;
+}
+.bloco:hover { filter: brightness(1.3); transform: scaleY(1.15); z-index: 5; }
+
+/* Painel de detalhe */
+.detalhe {
+  background: #1A2E4A;
+  border: 1px solid #2d5282;
+  border-radius: 8px;
+  padding: 20px 24px;
+  margin-bottom: 24px;
+  display: none;
+}
+.detalhe.visible { display: block; }
+.detalhe h2 { font-size: 18px; font-weight: 700; color: #fff; margin-bottom: 4px; }
+.detalhe .det-sub { font-size: 12px; color: #6a8aaa; margin-bottom: 16px; }
+.det-pecas { display: flex; flex-wrap: wrap; gap: 10px; }
+.det-peca {
+  padding: 10px 16px; border-radius: 6px;
+  font-size: 12px; font-weight: 700;
+  border-left: 3px solid;
+}
+.det-peca .dp-nome { font-size: 13px; margin-bottom: 2px; }
+.det-peca .dp-info { font-size: 11px; opacity: 0.8; font-weight: 400; }
+.det-peca .dp-core { font-size: 11px; opacity: 0.7; font-weight: 400; margin-top: 2px; }
+.det-stats { display: flex; gap: 20px; margin-top: 16px; flex-wrap: wrap; }
+.det-stat { font-size: 12px; color: #8ab0d0; }
+.det-stat strong { color: #C9A84C; font-size: 16px; display: block; }
+
+.close-btn { float: right; background: none; border: 1px solid #2d5282; color: #6a8aaa; border-radius: 4px; padding: 3px 8px; cursor: pointer; font-size: 11px; transition: all 0.12s; }
+.close-btn:hover { border-color: #C9A84C; color: #C9A84C; }
+
+/* Janela detalhe coreografia */
+.janela-detalhe {
+  background: #1A2E4A; border: 1px solid #2d5282;
+  border-radius: 8px; padding: 20px 24px;
+  margin-bottom: 24px; display: none;
+}
+.janela-detalhe.visible { display: block; }
+.janela-detalhe h2 { font-size: 18px; font-weight: 700; color: #fff; margin-bottom: 4px; }
+.janela-grid { display: flex; flex-wrap: wrap; gap: 20px; margin-top: 12px; }
+.janela-bloco { background: #0f1923; border-radius: 6px; padding: 12px 16px; min-width: 160px; border-left: 3px solid; }
+.janela-bloco .jb-label { font-size: 10px; color: #6a8aaa; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 4px; }
+.janela-bloco .jb-val { font-size: 16px; font-weight: 700; color: #e8eef5; }
+.janela-bloco .jb-sub { font-size: 11px; color: #6a8aaa; margin-top: 2px; }
+
+.janela-bloco .jb-tec-item { font-size: 11px; color: #c8ddf0; margin-top: 5px; line-height: 1.4; }
+.tec-bloco { flex: 1; min-width: 200px; }
+
+footer { margin-top: 32px; font-size: 11px; color: #3a5a7a; border-top: 1px solid #1e3045; padding-top: 16px; }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="eyebrow">Companhia Nacional de Bailado · Temporada 2025/2026</div>
+  <h1>Dance Forward · Dia 25</h1>
+  <div class="subtitle">Horário de Ensaios Técnicos com Bailarinas/os · Lisboa, 9 de Junho de 2026</div>
+</header>
+
+<div class="stats" id="stats"></div>
+
+<div class="controlos">
+  <div class="ctrl-group">
+    <div class="ctrl-label">Filtrar por coreografia</div>
+    <div class="btn-group" id="btns-peca"></div>
+  </div>
+  <div class="ctrl-group">
+    <div class="ctrl-label">Ver detalhe de bailarina/o</div>
+    <div class="dropdown-wrap">
+      <select class="bailarino-select" id="bail-select" onchange="onSelectBail()">
+        <option value="">— Selecciona bailarina/o —</option>
+      </select>
+      <span class="select-arrow">▼</span>
+    </div>
+  </div>
+  <div class="ctrl-group">
+    <div class="ctrl-label">Janelas de horário por coreografa/o</div>
+    <div class="dropdown-wrap">
+      <select class="bailarino-select" id="janela-select" onchange="onSelectJanela()">
+        <option value="">— Selecciona coreografa/o —</option>
+      </select>
+      <span class="select-arrow">▼</span>
+    </div>
+  </div>
+</div>
+
+<div class="janela-detalhe" id="janela-detalhe">
+  <button class="close-btn" onclick="fecharJanela()">✕ fechar</button>
+  <h2 id="jan-nome"></h2>
+  <div class="det-sub" id="jan-sub"></div>
+  <div class="det-pecas" id="jan-conteudo"></div>
+  <div class="det-stats" id="jan-stats"></div>
+</div>
+
+<div class="detalhe" id="detalhe">
+  <button class="close-btn" onclick="fecharDetalhe()">✕ fechar</button>
+  <h2 id="det-nome"></h2>
+  <div class="det-sub" id="det-sub"></div>
+  <div class="det-pecas" id="det-pecas"></div>
+  <div class="det-stats" id="det-stats"></div>
+</div>
+
+<div class="legenda" id="legenda"></div>
+
+<div class="gantt-wrapper">
+  <div class="gantt" id="gantt"></div>
+</div>
+
+<footer>Dance Forward · Estúdio Coreográfico CNB · Lisboa, 9 de Junho de 2026</footer>
+
+<script>
+const DIA_INICIO = 9 * 60;
+const DIA_FIM = 17 * 60;
+const DIA_TOTAL = DIA_FIM - DIA_INICIO;
+const ALMOCO = { inicio: 13*60, fim: 14*60 };
+
+const PECAS = [
+  { nome: "Lost and Found",           core: "Patricia Main",  inicio: 9*60+15, fim: 10*60+15, bg: "#2a0808", borda: "#C0392B", txt: "#ff9090" },
+  { nome: "PrATA",                    core: "Dylan Waddell",  inicio: 10*60+15,fim: 11*60+5,  bg: "#081e0e", borda: "#1A7A3A", txt: "#70d080" },
+  { nome: "Mid-Night Zone",           core: "Miguel Esteves", inicio: 11*60+10,fim: 13*60+0,  bg: "#081428", borda: "#2D6AAA", txt: "#80b8ff" },
+  { nome: "Object(ion)",              core: "Anyah Siddall",  inicio: 14*60+0, fim: 15*60+0,  bg: "#150828", borda: "#7A3AAA", txt: "#d090ff" },
+  { nome: "Do You Know How to Waltz", core: "Tiago Amaral",   inicio: 15*60+10,fim: 17*60+0,  bg: "#201000", borda: "#C67B00", txt: "#ffb040" },
+];
+
+const BAIL_PECAS = {
+  "Lost and Found":           ["Aeden Pittendreigh","Africa Sobrino","Beatriz Williamson","Bernardo Costa","Francisco Gomes","Frederico Loureiro","Inês Ferrer","João Freitas","Leonor de Jesus","Raquel Fidalgo","Tatiana Grenkova","Tiago Amaral"],
+  "PrATA":                    ["Anyah Siddall","João Costa","Jorge Palacios","Katarina Gajic","Mar Escoda","Rita Salazar"],
+  "Mid-Night Zone":           ["Francisco Couto","Francisco Gomes","João Freitas","Katarina Gajic","Lourenço Ferreira","Raquel Fidalgo"],
+  "Object(ion)":              ["Aeden Pittendreigh","Leonor de Jesus"],
+  "Do You Know How to Waltz": ["Africa Sobrino","Barbara Brigatti","Beatriz Williamson","Bernardo Costa","Emma Sicilia","Francisco Morais","Frederico Gameiro","Henriett Ventura","Inês Ferrer","Isabel Galriça","João Costa","Joshua Earl","Luca Driesang","Mar Escoda","Margarida Pimenta","Maria Girardin","Mariana Ferreira","Martim Ribeiro","Miyu Matsui","Nanae Yagisawa","Paolo Ciofini","Patricia Main","Paulina Santos","Rita Salazar","Ruxandra Popa","Susana Matos","Tatiana Grenkova"],
+};
+
+const TECNICA = {
+  "Lost and Found":           ["Linóleo preto","Pano de fundo com 3 aberturas (1 central + 2 laterais)","Máquina de fumo"],
+  "PrATA":                    ["Sem cenografia"],
+  "Mid-Night Zone":           ["Linóleo branco mate com continuidade até à teia","Pano preto lateral e fundo","Projecção no linóleo (tons azul-esverdeados e branco-leitoso)"],
+  "Object(ion)":              ["4 biombos brancos","2 cadeiras"],
+  "Do You Know How to Waltz": ["Fosso de orquestra descido","7 colchões no fosso","Linóleo preto até ao proscénio","Movimentação de bambolinas e pernas durante apresentação","Pernas laterais + entrada pelo fundo","Sistema de legendagem","Movimentação da cortina no final"],
+};
+
+const todos = [...new Set(Object.values(BAIL_PECAS).flat())].sort();
+
+let filtroAtivo = 'todos';
+let searchAtivo = '';
+let bailDetalhe = null;
+
+function pct(min) { return ((min - DIA_INICIO) / DIA_TOTAL * 100).toFixed(4) + "%"; }
+function mStr(m) { return `${String(Math.floor(m/60)).padStart(2,'0')}:${String(m%60).padStart(2,'0')}`; }
+
+function pecasDoBail(bail) { return PECAS.filter(p => BAIL_PECAS[p.nome].includes(bail)); }
+function minsCena(bail) { return pecasDoBail(bail).reduce((s,p)=>s+p.fim-p.inicio,0); }
+function foraAlmoco(bail) {
+  const ap = pecasDoBail(bail).sort((a,b)=>a.inicio-b.inicio);
+  let total = 0;
+  if (!ap.length) return 0;
+  if (ap[0].inicio > DIA_INICIO) total += ap[0].inicio - DIA_INICIO;
+  for (let i=0;i<ap.length-1;i++) total += Math.max(0, ap[i+1].inicio - ap[i].fim);
+  if (ap[ap.length-1].fim < DIA_FIM) total += DIA_FIM - ap[ap.length-1].fim;
+  return Math.max(0, total - 60);
+}
+
+// Stats
+function renderStats() {
+  const em2 = todos.filter(b => pecasDoBail(b).length >= 2).length;
+  const maxB = todos.reduce((a,b) => minsCena(a)>minsCena(b)?a:b);
+  document.getElementById('stats').innerHTML = [
+    { num: todos.length, label: "Bailarinas/os" },
+    { num: em2, label: "Em 2+ coreografias" },
+    { num: PECAS.length, label: "Coreografias" },
+    { num: mStr(minsCena(maxB)), label: "Máx. tempo em cena" },
+  ].map(s=>`<div class="stat-card"><div class="stat-num">${s.num}</div><div class="stat-label">${s.label}</div></div>`).join('');
+}
+
+// Botões de peça
+function renderBtnsPeca() {
+  const wrap = document.getElementById('btns-peca');
+  wrap.innerHTML = `<button class="btn active" onclick="filtrarPeca('todos',this)">Todos</button>` +
+    PECAS.map(p=>`<button class="btn" style="border-color:${p.borda};color:${p.txt}" onclick="filtrarPeca('${p.nome}',this)">${p.nome}</button>`).join('');
+}
+
+// Select de bailarinos
+function renderSelect() {
+  const sel = document.getElementById('bail-select');
+  todos.forEach(b => {
+    const opt = document.createElement('option');
+    opt.value = b; opt.textContent = b;
+    sel.appendChild(opt);
+  });
+}
+
+// Legenda
+function renderLegenda() {
+  document.getElementById('legenda').innerHTML =
+    PECAS.map(p=>`<div class="leg-item" style="background:${p.bg};border:1px solid ${p.borda}"><div class="leg-dot" style="background:${p.borda}"></div><span style="color:${p.txt}">${p.nome} — ${p.core}</span></div>`).join('') +
+    `<div class="leg-item" style="background:#1a1400;border:1px solid #C9A84C"><div class="leg-dot" style="background:#C9A84C"></div><span style="color:#C9A84C">Almoço 13:00–14:00</span></div>`;
+}
+
+// Gantt
+function renderGantt() {
+  const horas = [];
+  for (let m = DIA_INICIO; m <= DIA_FIM; m += 30) {
+    horas.push(`<div class="time-tick" style="left:${pct(m)}"><div class="time-tick-line"></div>${m%60===0?`<span>${mStr(m)}</span>`:'<span style="color:#2d5282;font-size:8px">·</span>'}</div>`);
+  }
+
+  const gridLines = [];
+  for (let m = DIA_INICIO; m <= DIA_FIM; m += 30) gridLines.push(`<div class="grid-line" style="left:${pct(m)}"></div>`);
+
+  let html = `<div class="time-header"><div class="label-col">BAILARINA/O</div><div class="time-axis">${horas.join('')}</div></div>`;
+
+  todos.forEach(bail => {
+    const passaPeca = filtroAtivo === 'todos' || BAIL_PECAS[filtroAtivo]?.includes(bail);
+    const passaBail = !bailDetalhe || bail === bailDetalhe;
+    if (!passaPeca || !passaBail) return;
+
+    const highlighted = bail === bailDetalhe;
+    const pecasBail = pecasDoBail(bail);
+    const tags = pecasBail.map(p=>`<div class="bail-tag" style="background:${p.borda}" title="${p.nome}"></div>`).join('');
+
+    const blocos = pecasBail.map(p => {
+      const w = ((p.fim-p.inicio)/DIA_TOTAL*100).toFixed(4);
+      return `<div class="bloco" style="left:${pct(p.inicio)};width:${w}%;background:${p.bg};border:1.5px solid ${p.borda};color:${p.txt}" onclick="mostrarDetalhe('${bail}')" title="${p.nome} · ${mStr(p.inicio)}–${mStr(p.fim)} · ${p.fim-p.inicio} min">${p.nome}</div>`;
+    }).join('');
+
+    const almBg = `<div class="almoco-bg" style="left:${pct(ALMOCO.inicio)};width:${((ALMOCO.fim-ALMOCO.inicio)/DIA_TOTAL*100).toFixed(4)}%"></div>`;
+
+    html += `<div class="bail-row${highlighted?' highlighted':''}" id="row-${bail.replace(/[^a-zA-Z]/g,'_')}">
+      <div class="bail-name" onclick="mostrarDetalhe('${bail}')" style="cursor:pointer" title="Ver detalhe do bailarino/a">
+        <span class="bail-name-text">${bail}</span>
+        <div class="bail-tags">${tags}</div>
+      </div>
+      <div class="bail-timeline">${gridLines.join('')}${almBg}${blocos}</div>
+    </div>`;
+  });
+
+  document.getElementById('gantt').innerHTML = html;
+}
+
+// Detalhe de bailarino
+function mostrarDetalhe(bail) {
+  bailDetalhe = bail;
+  document.getElementById('bail-select').value = bail;
+  // Limpa selecção de coreógrafo/a
+  document.getElementById('janela-select').value = '';
+  document.getElementById('janela-detalhe').classList.remove('visible');
+
+  const pecas = pecasDoBail(bail);
+  const mc = minsCena(bail);
+  const fp = foraAlmoco(bail);
+  const pct = Math.round(mc/480*100);
+
+  // Substitui cartões de estatísticas pelos do/a bailarino/a
+  document.getElementById('stats').innerHTML = [
+    { num: pecas.length, label: "Peças" },
+    { num: mc + " min", label: "Tempo em cena" },
+    { num: `${Math.floor(mc/60)}h${String(mc%60).padStart(2,'0')}`, label: "Horas em cena" },
+    { num: fp + " min", label: "Fora de palco" },
+    { num: pct + "%", label: "% do dia em cena" },
+  ].map(s=>`<div class="stat-card"><div class="stat-num" style="font-size:20px">${s.num}</div><div class="stat-label">${s.label}</div></div>`).join('');
+
+  document.getElementById('det-nome').textContent = bail;
+  document.getElementById('det-sub').textContent = `${pecas.length} peça${pecas.length>1?'s':''} · ${mc} min em cena`;
+
+  document.getElementById('det-pecas').innerHTML = pecas.map(p=>`
+    <div class="det-peca" style="background:${p.bg};border-left-color:${p.borda};color:${p.txt}">
+      <div class="dp-nome">${p.nome}</div>
+      <div class="dp-info">${mStr(p.inicio)} – ${mStr(p.fim)} · ${p.fim-p.inicio} min</div>
+      <div class="dp-core">Cor.: ${p.core}</div>
+    </div>`).join('');
+
+  document.getElementById('det-stats').innerHTML = '';
+
+  document.getElementById('detalhe').classList.add('visible');
+  renderGantt();
+
+  setTimeout(()=>{
+    const el = document.getElementById(`row-${bail.replace(/[^a-zA-Z]/g,'_')}`);
+    if (el) el.scrollIntoView({behavior:'smooth',block:'center'});
+  }, 100);
+}
+
+function fecharDetalhe() {
+  bailDetalhe = null;
+  document.getElementById('detalhe').classList.remove('visible');
+  document.getElementById('bail-select').value = '';
+  renderStats(); // restaura estatísticas originais
+  renderGantt();
+}
+
+function filtrarPeca(peca, btn) {
+  filtroAtivo = peca;
+  // Limpa selecção de bailarino/a ao filtrar por coreografia
+  bailDetalhe = null;
+  document.getElementById('bail-select').value = '';
+  document.getElementById('detalhe').classList.remove('visible');
+  document.querySelectorAll('#btns-peca .btn').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+  renderGantt();
+}
+
+// Select de coreografias para janelas
+function renderSelectJanela() {
+  const sel = document.getElementById('janela-select');
+  PECAS.forEach(p => {
+    const opt = document.createElement('option');
+    opt.value = p.nome; opt.textContent = `${p.core} — ${p.nome}`;
+    sel.appendChild(opt);
+  });
+}
+
+function onSelectJanela() {
+  const val = document.getElementById('janela-select').value;
+  if (val) mostrarJanela(val);
+  else fecharJanela();
+}
+
+function mostrarJanela(nomePeca) {
+  // Limpa selecção de bailarino/a
+  bailDetalhe = null;
+  document.getElementById('bail-select').value = '';
+  document.getElementById('detalhe').classList.remove('visible');
+  renderStats();
+  renderGantt();
+  const p = PECAS.find(x => x.nome === nomePeca);
+  if (!p) return;
+
+  const pecasOrdenadas = [...PECAS].sort((a,b) => a.inicio - b.inicio);
+  const idx = pecasOrdenadas.findIndex(x => x.nome === nomePeca);
+  const anteriorFim = idx === 0 ? DIA_INICIO : pecasOrdenadas[idx-1].fim;
+  const proximoInicio = idx === pecasOrdenadas.length-1 ? DIA_FIM : pecasOrdenadas[idx+1].inicio;
+  const intervaloAntes = p.inicio - anteriorFim;
+  const intervaloDepois = proximoInicio - p.fim;
+  const dur = p.fim - p.inicio;
+
+  const antesLabel = intervaloAntes === 60 ? 'Almoço (60 min)' : (intervaloAntes > 0 ? `${intervaloAntes} min livres` : '—');
+  const depoisLabel = intervaloDepois === 60 ? 'Almoço (60 min)' : (intervaloDepois > 0 ? `${intervaloDepois} min livres` : '—');
+  const antesNome = idx === 0 ? 'Início do dia' : pecasOrdenadas[idx-1].nome;
+  const depoisNome = idx === pecasOrdenadas.length-1 ? 'Fim do dia' : pecasOrdenadas[idx+1].nome;
+
+  document.getElementById('jan-nome').textContent = p.nome;
+  document.getElementById('jan-nome').style.color = p.txt;
+  document.getElementById('jan-sub').textContent = `Coreografia: ${p.core}  ·  ${BAIL_PECAS[p.nome].length} bailarinas/os`;
+
+  const tecItems = TECNICA[nomePeca] || [];
+  const tecHtml = `<div class="janela-bloco tec-bloco" style="border-left-color:${p.borda};min-width:220px">
+    <div class="jb-label">Requisitos técnicos</div>
+    ${tecItems.map(t=>`<div class="jb-tec-item">· ${t}</div>`).join('')}
+  </div>`;
+
+  document.getElementById('jan-conteudo').innerHTML = `
+    <div class="janela-grid">
+      <div class="janela-bloco" style="border-left-color:${p.borda}">
+        <div class="jb-label">Início</div>
+        <div class="jb-val">${mStr(p.inicio)}</div>
+      </div>
+      <div class="janela-bloco" style="border-left-color:${p.borda}">
+        <div class="jb-label">Fim</div>
+        <div class="jb-val">${mStr(p.fim)}</div>
+      </div>
+      <div class="janela-bloco" style="border-left-color:${p.borda}">
+        <div class="jb-label">Duração</div>
+        <div class="jb-val">${dur} min</div>
+        <div class="jb-sub">${Math.floor(dur/60)}h${String(dur%60).padStart(2,'0')}</div>
+      </div>
+      <div class="janela-bloco" style="border-left-color:#2d5282">
+        <div class="jb-label">Antes</div>
+        <div class="jb-val" style="font-size:13px">${antesLabel}</div>
+        <div class="jb-sub">${antesNome}</div>
+      </div>
+      <div class="janela-bloco" style="border-left-color:#2d5282">
+        <div class="jb-label">Depois</div>
+        <div class="jb-val" style="font-size:13px">${depoisLabel}</div>
+        <div class="jb-sub">${depoisNome}</div>
+      </div>
+      ${tecHtml}
+    </div>`;
+
+  document.getElementById('jan-stats').innerHTML = '';
+  document.getElementById('janela-detalhe').classList.add('visible');
+}
+
+function fecharJanela() {
+  document.getElementById('janela-detalhe').classList.remove('visible');
+  document.getElementById('janela-select').value = '';
+}
+
+function onSelectBail() {
+  const val = document.getElementById('bail-select').value;
+  if (val) mostrarDetalhe(val);
+  else fecharDetalhe();
+}
+
+function len(p) { return BAIL_PECAS[p.nome].length; }
+
+function onSearch() { renderGantt(); }
+function clearSearch() { renderGantt(); }
+
+renderStats();
+renderBtnsPeca();
+renderSelect();
+renderSelectJanela();
+renderLegenda();
+renderGantt();
+</script>
+</body>
+</html>
